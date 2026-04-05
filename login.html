@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In – MANASA</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<!-- sql.js – SQLite compiled to WebAssembly, runs fully in the browser -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════ NAVBAR ═══════════════════ -->
+<nav class="navbar scrolled">
+  <div class="nav-inner">
+    <a href="index.html" class="logo">MANASA<span class="logo-dot">.</span></a>
+    <div class="nav-actions" style="margin-left:auto;display:flex;gap:10px;align-items:center">
+      <a href="index.html" class="btn-ghost">← Back to Home</a>
+      <button id="viewDBBtn" onclick="openDBViewer()"
+              style="background:rgba(255,92,53,0.12);border:1px solid var(--accent);color:var(--accent);
+                     padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600">
+        <i class="fas fa-database"></i> View SQLite DB
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ AUTH CARD ═══════════════════ -->
+<div class="auth-page">
+  <div class="auth-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <a href="index.html" class="logo" style="font-size:28px">MANASA<span class="logo-dot">.</span></a>
+      <p style="color:var(--text-muted);margin-top:6px;font-size:14px">Your event, your way.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="signinTab" onclick="switchTab('signin')">Sign In</button>
+      <button class="auth-tab"        id="signupTab" onclick="switchTab('signup')">Create Account</button>
+    </div>
+
+    <!-- Social login -->
+    <div class="social-btns">
+      <button class="social-btn" onclick="socialLogin('Google')">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18"> Google
+      </button>
+      <button class="social-btn" onclick="socialLogin('Phone')">
+        <i class="fas fa-phone" style="color:#10b981"></i> Phone
+      </button>
+    </div>
+    <div class="auth-divider">or continue with email</div>
+
+    <!-- ── SIGN IN FORM ── -->
+    <div id="signinForm">
+      <div class="form-field">
+        <label>Email Address</label>
+        <input type="email" class="form-input" placeholder="you@example.com" id="signinEmail">
+      </div>
+      <div class="form-field">
+        <label>Password</label>
+        <div style="position:relative">
+          <input type="password" class="form-input" placeholder="••••••••"
+                 id="signinPassword" style="padding-right:44px"
+                 onkeydown="if(event.key==='Enter') signIn()">
+          <button type="button" onclick="togglePass('signinPassword')"
+                  style="position:absolute;right:14px;top:50%;transform:translateY(-50%);
+                         background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div style="text-align:right;margin-bottom:20px">
+        <a href="#" style="font-size:13px;color:var(--accent)">Forgot password?</a>
+      </div>
+      <button type="button" class="btn-primary"
+              style="width:100%;justify-content:center;padding:14px;font-size:16px"
+              onclick="signIn()">
+        Sign In
+      </button>
+    </div>
+
+    <!-- ── SIGN UP FORM ── -->
+    <div id="signupForm" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-field">
+          <label>First Name</label>
+          <input type="text" class="form-input" placeholder="Priya" id="signupFirst">
+        </div>
+        <div class="form-field">
+          <label>Last Name</label>
+          <input type="text" class="form-input" placeholder="Sharma" id="signupLast">
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Email Address</label>
+        <input type="email" class="form-input" placeholder="you@example.com" id="signupEmail">
+      </div>
+      <div class="form-field">
+        <label>Phone Number</label>
+        <input type="tel" class="form-input" placeholder="+91 98765 43210" id="signupPhone">
+      </div>
+      <div class="form-field">
+        <label>Password</label>
+        <div style="position:relative">
+          <input type="password" class="form-input" placeholder="Min. 8 characters"
+                 id="signupPassword" style="padding-right:44px">
+          <button type="button" onclick="togglePass('signupPassword')"
+                  style="position:absolute;right:14px;top:50%;transform:translateY(-50%);
+                         background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div style="margin-bottom:20px">
+        <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;
+                      color:var(--text-muted);cursor:pointer">
+          <input type="checkbox" id="termsCheck" style="margin-top:3px;accent-color:var(--accent)">
+          I agree to MANASA's
+          <a href="#" style="color:var(--accent)">Terms of Service</a> and
+          <a href="#" style="color:var(--accent)">Privacy Policy</a>
+        </label>
+      </div>
+      <button type="button" class="btn-primary"
+              style="width:100%;justify-content:center;padding:14px;font-size:16px"
+              onclick="signUp()">
+        Create Account
+      </button>
+    </div>
+
+    <p style="text-align:center;font-size:13px;color:var(--text-dim);margin-top:20px">
+      By signing in you agree to our
+      <a href="#" style="color:var(--accent)">Terms</a> &amp;
+      <a href="#" style="color:var(--accent)">Privacy Policy</a>
+    </p>
+  </div>
+</div>
+
+<!-- ═══════════════════ DB PASSWORD MODAL ═══════════════════ -->
+<!-- NOTE: only ONE display value here — JS controls visibility -->
+<div id="dbPasswordModal"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);
+            z-index:10000;align-items:center;justify-content:center;
+            padding:20px;backdrop-filter:blur(12px)">
+  <div style="width:100%;max-width:420px;background:var(--surface);
+              border:1px solid var(--border);border-radius:18px;overflow:hidden;
+              box-shadow:0 32px 80px rgba(0,0,0,0.6)">
+
+    <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);padding:28px;text-align:center">
+      <div style="width:56px;height:56px;background:rgba(255,92,53,0.15);
+                  border:1px solid rgba(255,92,53,0.4);border-radius:14px;
+                  display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+        <i class="fas fa-shield-alt" style="color:var(--accent);font-size:22px"></i>
+      </div>
+      <h2 style="font-family:var(--font-display);font-size:20px;margin:0;color:#fff">Database Access</h2>
+      <p style="font-size:13px;color:rgba(255,255,255,0.4);margin:6px 0 0">
+        Enter the admin password to view the SQLite database
+      </p>
+    </div>
+
+    <div style="padding:28px">
+      <div class="form-field" style="margin-bottom:8px">
+        <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:8px">
+          <i class="fas fa-lock" style="margin-right:6px;color:var(--accent)"></i>Admin Password
+        </label>
+        <div style="position:relative">
+          <input type="password" id="dbPasswordInput" class="form-input"
+                 placeholder="Enter DB password" style="padding-right:44px"
+                 onkeydown="if(event.key==='Enter') submitDBPassword()">
+          <button type="button" onclick="togglePass('dbPasswordInput')"
+                  style="position:absolute;right:14px;top:50%;transform:translateY(-50%);
+                         background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <p id="dbPasswordError"
+         style="font-size:12px;color:#ef4444;margin:6px 0 0;display:none">
+        <i class="fas fa-exclamation-circle"></i> Incorrect password. Please try again.
+      </p>
+      <div style="display:flex;gap:10px;margin-top:20px">
+        <button type="button" onclick="cancelDBPassword()"
+                style="flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--border);
+                       color:var(--text-muted);padding:12px;border-radius:10px;
+                       cursor:pointer;font-size:14px">
+          Cancel
+        </button>
+        <button type="button" onclick="submitDBPassword()"
+                style="flex:2;background:var(--accent);border:none;color:#fff;
+                       padding:12px;border-radius:10px;cursor:pointer;
+                       font-size:14px;font-weight:700">
+          <i class="fas fa-unlock"></i> Unlock Database
+        </button>
+      </div>
+      <p style="text-align:center;font-size:11px;color:var(--text-dim);margin:16px 0 0">
+        Default password: <code style="color:var(--accent)">Manasa@2025</code>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ DB VIEWER MODAL ═══════════════════ -->
+<div id="dbViewerModal"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);
+            z-index:9999;overflow-y:auto;padding:20px;backdrop-filter:blur(10px)">
+  <div style="max-width:960px;margin:40px auto;background:var(--surface);
+              border:1px solid var(--border);border-radius:18px;overflow:hidden;
+              box-shadow:0 24px 80px rgba(0,0,0,0.5)">
+
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);
+                padding:24px 28px;display:flex;align-items:center;gap:16px">
+      <div style="width:44px;height:44px;background:rgba(255,92,53,0.15);
+                  border:1px solid rgba(255,92,53,0.3);border-radius:10px;
+                  display:flex;align-items:center;justify-content:center">
+        <i class="fas fa-database" style="color:var(--accent);font-size:18px"></i>
+      </div>
+      <div>
+        <h2 style="font-family:var(--font-display);font-size:20px;margin:0;color:#fff">
+          SQLite Database Viewer
+        </h2>
+        <p style="font-size:12px;color:rgba(255,255,255,0.45);margin:4px 0 0">
+          Powered by sql.js (WebAssembly) · Persisted in localStorage
+        </p>
+      </div>
+      <button type="button" onclick="closeDBViewer()"
+              style="margin-left:auto;background:rgba(255,255,255,0.08);
+                     border:1px solid rgba(255,255,255,0.12);color:#fff;
+                     width:36px;height:36px;border-radius:8px;cursor:pointer;
+                     font-size:18px;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+
+    <!-- Schema banner -->
+    <div style="background:rgba(0,0,0,0.3);border-bottom:1px solid var(--border);padding:14px 28px">
+      <p style="font-size:11px;color:rgba(255,255,255,0.3);margin:0 0 4px;
+                text-transform:uppercase;letter-spacing:.08em">Schema</p>
+      <code style="font-size:12px;color:#a78bfa;font-family:monospace;line-height:1.8;display:block">
+        CREATE TABLE users (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          first_name TEXT NOT NULL,
+          last_name TEXT DEFAULT '',
+          email TEXT NOT NULL UNIQUE,
+          phone TEXT DEFAULT '',
+          password TEXT NOT NULL &nbsp;&nbsp;&nbsp;<span style="color:#10b981">-- stored as SHA-256 hash</span>,
+          provider TEXT DEFAULT 'email',
+          joined_at TEXT NOT NULL
+        );
+      </code>
+    </div>
+
+    <!-- Table data -->
+    <div style="padding:24px 28px;overflow-x:auto">
+      <div id="dbTableContainer">
+        <p style="color:var(--text-muted)">Loading…</p>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <button type="button" onclick="refreshDBViewer()"
+                style="background:rgba(255,92,53,0.12);border:1px solid var(--accent);
+                       color:var(--accent);padding:9px 18px;border-radius:8px;
+                       cursor:pointer;font-size:13px;font-weight:600">
+          <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+        <button type="button" onclick="clearAllUsers()"
+                style="background:rgba(239,68,68,0.1);border:1px solid #ef4444;
+                       color:#ef4444;padding:9px 18px;border-radius:8px;
+                       cursor:pointer;font-size:13px;font-weight:600">
+          <i class="fas fa-trash"></i> Clear All Records
+        </button>
+        <span style="font-size:12px;color:var(--text-dim);margin-left:auto">
+          Saved as SQLite binary blob in localStorage
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+<script src="app.js"></script>
+<script src="db.js"></script>
+<script>
+// ── Initialise DB on page load ────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+  initDB().catch(function(err) {
+    console.error('MANASA: DB init failed', err);
+    showToast('Database failed to load. Please refresh.');
+  });
+});
+
+// ── Tab switcher ──────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('signinTab').classList.toggle('active', tab === 'signin');
+  document.getElementById('signupTab').classList.toggle('active', tab === 'signup');
+  document.getElementById('signinForm').style.display  = tab === 'signin' ? 'block' : 'none';
+  document.getElementById('signupForm').style.display  = tab === 'signup' ? 'block' : 'none';
+}
+
+// ── Password visibility toggle ────────────────────────────────
+function togglePass(id) {
+  var inp = document.getElementById(id);
+  inp.type = (inp.type === 'password') ? 'text' : 'password';
+}
+
+// ── SIGN IN — reads from SQLite, awaits async dbLogin ─────────
+async function signIn() {
+  var email    = document.getElementById('signinEmail').value.trim();
+  var password = document.getElementById('signinPassword').value;
+
+  if (!email || !password) {
+    showToast('Please fill in all fields');
+    return;
+  }
+
+  showToast('Signing in…');
+  await initDB();
+
+  // FIX: dbLogin is async — must await it
+  var result = await dbLogin({ email: email, password: password });
+
+  if (!result.success) {
+    showToast('❌ ' + result.error);
+    return;
+  }
+
+  localStorage.setItem('manasaUser', JSON.stringify({
+    email:  result.user.email,
+    name:   result.user.name,
+    joined: result.user.joined_at
+  }));
+  showToast('Welcome back, ' + result.user.name + '! 🎉');
+  setTimeout(function() { window.location.href = 'dashboard.html'; }, 1200);
+}
+
+// ── SIGN UP — inserts into SQLite, awaits async dbRegister ────
+async function signUp() {
+  var first    = document.getElementById('signupFirst').value.trim();
+  var last     = document.getElementById('signupLast').value.trim();
+  var email    = document.getElementById('signupEmail').value.trim();
+  var phone    = document.getElementById('signupPhone').value.trim();
+  var password = document.getElementById('signupPassword').value;
+  var terms    = document.getElementById('termsCheck').checked;
+
+  if (!first || !email || !password) {
+    showToast('Please fill in required fields');
+    return;
+  }
+  if (password.length < 8) {
+    showToast('Password must be at least 8 characters');
+    return;
+  }
+  if (!terms) {
+    showToast('Please accept the terms to continue');
+    return;
+  }
+
+  showToast('Creating your account…');
+  await initDB();
+
+  // FIX: dbRegister is async — must await it
+  var result = await dbRegister({
+    firstName: first,
+    lastName:  last,
+    email:     email,
+    phone:     phone,
+    password:  password
+  });
+
+  if (!result.success) {
+    showToast('❌ ' + result.error);
+    return;
+  }
+
+  localStorage.setItem('manasaUser', JSON.stringify({
+    email:  result.user.email,
+    name:   result.user.name,
+    joined: result.user.joined_at
+  }));
+  showToast('Welcome to MANASA, ' + first + '! 🎉');
+  setTimeout(function() { window.location.href = 'index.html'; }, 1200);
+}
+
+// ── SOCIAL LOGIN — awaits async dbSocialLogin ─────────────────
+async function socialLogin(provider) {
+  showToast('Signing in with ' + provider + '…');
+  await initDB();
+
+  // FIX: dbSocialLogin is async — must await it
+  var result = await dbSocialLogin({
+    name:     'Demo User',
+    email:    'demo@manasa.events',
+    provider: provider
+  });
+
+  if (!result.success) {
+    showToast('❌ ' + result.error);
+    return;
+  }
+
+  localStorage.setItem('manasaUser', JSON.stringify({
+    email:  result.user.email,
+    name:   result.user.name,
+    joined: result.user.joined_at
+  }));
+  showToast('Signed in with ' + provider + '! 🎉');
+  setTimeout(function() { window.location.href = 'dashboard.html'; }, 1200);
+}
+
+// ══════════════════════════════════════════════════════════════
+// DB VIEWER — password-protected
+// ══════════════════════════════════════════════════════════════
+var _dbUnlocked = false;
+
+function openDBViewer() {
+  if (_dbUnlocked) {
+    _showDBViewer();
+    return;
+  }
+  // FIX: use flex (not block) so the modal centres correctly
+  var modal = document.getElementById('dbPasswordModal');
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  document.getElementById('dbPasswordInput').value = '';
+  document.getElementById('dbPasswordError').style.display = 'none';
+  setTimeout(function() {
+    document.getElementById('dbPasswordInput').focus();
+  }, 100);
+}
+
+function cancelDBPassword() {
+  document.getElementById('dbPasswordModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+async function submitDBPassword() {
+  var input = document.getElementById('dbPasswordInput').value;
+  var errEl = document.getElementById('dbPasswordError');
+  errEl.style.display = 'none';
+
+  if (!input) {
+    errEl.style.display = 'block';
+    return;
+  }
+
+  var ok = await verifyDBPassword(input);
+  if (!ok) {
+    errEl.style.display = 'block';
+    document.getElementById('dbPasswordInput').value = '';
+    document.getElementById('dbPasswordInput').focus();
+    return;
+  }
+
+  _dbUnlocked = true;
+  document.getElementById('dbPasswordModal').style.display = 'none';
+  _showDBViewer();
+}
+
+async function _showDBViewer() {
+  document.getElementById('dbViewerModal').style.display = 'block';
+  document.body.style.overflow = 'hidden';
+  await refreshDBViewer();
+}
+
+function closeDBViewer() {
+  document.getElementById('dbViewerModal').style.display = 'none';
+  document.body.style.overflow = '';
+  _dbUnlocked = false; // re-lock on close
+}
+
+async function refreshDBViewer() {
+  await initDB();
+  var users     = dbGetAllUsers();
+  var container = document.getElementById('dbTableContainer');
+
+  if (!users.length) {
+    container.innerHTML =
+      '<div style="text-align:center;padding:40px;background:rgba(255,255,255,0.02);' +
+      'border-radius:12px;border:1px dashed var(--border)">' +
+      '<i class="fas fa-database" style="font-size:36px;color:var(--text-dim);' +
+      'margin-bottom:12px;display:block"></i>' +
+      '<p style="color:var(--text-muted);font-size:14px">No users registered yet.<br>' +
+      'Create an account and the record will appear here.</p></div>';
+    return;
+  }
+
+  var cols      = ['id','first_name','last_name','email','phone','password','provider','joined_at'];
+  var colLabels = ['ID','First Name','Last Name','Email','Phone','Password (SHA-256)','Provider','Joined At'];
+
+  var rows = users.map(function(u, i) {
+    var cells = cols.map(function(col) {
+      var val = (u[col] !== null && u[col] !== undefined && u[col] !== '') ? String(u[col]) : '—';
+      if (col === 'password' && val !== '—') val = val.slice(0, 14) + '… (hashed)';
+      if (col === 'joined_at' && val !== '—') val = val.replace('T', ' ').slice(0, 19);
+      return '<td style="padding:10px 12px;border-bottom:1px solid var(--border);' +
+             'color:var(--text);white-space:nowrap;max-width:200px;' +
+             'overflow:hidden;text-overflow:ellipsis" title="' + (u[col] || '') + '">' +
+             val + '</td>';
+    }).join('');
+    return '<tr style="background:' + (i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)') + '">' +
+           cells + '</tr>';
+  }).join('');
+
+  var headers = colLabels.map(function(c) {
+    return '<th style="padding:10px 12px;text-align:left;color:var(--accent);font-weight:600;' +
+           'border-bottom:1px solid var(--border);white-space:nowrap;font-size:11px;' +
+           'text-transform:uppercase;letter-spacing:.06em">' + c + '</th>';
+  }).join('');
+
+  container.innerHTML =
+    '<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">' +
+    '<i class="fas fa-circle" style="color:#10b981;font-size:8px;margin-right:6px"></i>' +
+    users.length + ' record(s) in <code style="color:var(--accent)">users</code> table &nbsp;·&nbsp;' +
+    '<i class="fas fa-lock" style="color:#a78bfa;font-size:10px"></i> ' +
+    '<span style="color:#a78bfa;font-size:12px">Passwords hashed with SHA-256</span></p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+    '<thead><tr style="background:rgba(255,92,53,0.08)">' + headers + '</tr></thead>' +
+    '<tbody>' + rows + '</tbody></table>';
+}
+
+async function clearAllUsers() {
+  if (!confirm('Delete ALL user records from the SQLite database? This cannot be undone.')) return;
+  await initDB();
+  _db.run('DELETE FROM users');
+  persistDB();
+  localStorage.removeItem('manasaUser');
+  showToast('All records cleared from SQLite DB.');
+  refreshDBViewer();
+}
+</script>
+</body>
+</html>
